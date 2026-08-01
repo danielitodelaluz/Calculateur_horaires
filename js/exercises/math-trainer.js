@@ -23,7 +23,7 @@ const LOG_KEY  = 'psy0_math_log';  // journal enrichi par session (pour la page 
 
 const DUR_OPTS   = [{ v: 30000, l: '30s' }, { v: 60000, l: '1 min' }, { v: 120000, l: '2 min' }, { v: 300000, l: '5 min' }];
 const ROUND_OPTS = [10, 20, 30];
-const RANGE_MIN = -20, RANGE_MAX = 20;
+const RANGE_MIN = -999, RANGE_MAX = 999;
 
 function loadJSON(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
@@ -274,39 +274,41 @@ export default {
       const rangeCtrl = document.createElement('div');
       rangeCtrl.style.cssText = 'display:flex;align-items:center;gap:8px;';
 
-      const mkRangeStepper = (key) => {
-        const box = document.createElement('div');
-        box.className = 'cha-stepper';
-        const minus = document.createElement('button');
-        minus.className = 'cha-step-btn'; minus.textContent = '−';
-        const val = document.createElement('div');
-        val.className = 'cha-step-val'; val.style.minWidth = '38px';
-        const plus = document.createElement('button');
-        plus.className = 'cha-step-btn'; plus.textContent = '+';
-        const clampBounds = () => {
-          cfg.min = clampRange(cfg.min, cfg.min);
-          cfg.max = clampRange(cfg.max, cfg.max);
-          // Garder min ≤ max : le stepper déplacé pousse l'autre si besoin.
-          if (cfg.min > cfg.max) { if (key === 'min') cfg.max = cfg.min; else cfg.min = cfg.max; }
+      // Saisie libre : on tape exactement la borne voulue (négatifs compris).
+      const mkRangeInput = (key) => {
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.className = 'cha-range-input';
+        inp.inputMode = 'numeric';
+        inp.setAttribute('min', String(RANGE_MIN));
+        inp.setAttribute('max', String(RANGE_MAX));
+        inp.setAttribute('aria-label', key === 'min' ? 'Borne minimale' : 'Borne maximale');
+        // On ne valide qu'à la fin de la saisie, sinon impossible de taper « -1 ».
+        const commit = () => {
+          cfg[key] = clampRange(parseInt(inp.value, 10), cfg[key]);
+          if (cfg.min > cfg.max) {
+            if (key === 'min') cfg.max = cfg.min; else cfg.min = cfg.max;
+          }
+          syncRange();
         };
-        minus.addEventListener('click', () => { cfg[key]--; clampBounds(); syncRange(); });
-        plus.addEventListener('click',  () => { cfg[key]++; clampBounds(); syncRange(); });
-        box.append(minus, val, plus);
-        return { box, refresh: () => { val.textContent = fmtNum(cfg[key]); } };
+        inp.addEventListener('change', commit);
+        inp.addEventListener('blur', commit);
+        // `value` doit utiliser le tiret ASCII (pas le signe − typographique)
+        return { el: inp, refresh: () => { inp.value = String(cfg[key]); } };
       };
 
-      const minS = mkRangeStepper('min');
+      const minS = mkRangeInput('min');
       const dash = document.createElement('span');
       dash.textContent = 'à';
       dash.style.cssText = 'color:var(--text-muted);font-size:0.85rem;';
-      const maxS = mkRangeStepper('max');
-      rangeCtrl.append(minS.box, dash, maxS.box);
+      const maxS = mkRangeInput('max');
+      rangeCtrl.append(minS.el, dash, maxS.el);
       rangeRow.appendChild(rangeCtrl);
       wrap.appendChild(rangeRow);
 
       const rangeNote = document.createElement('div');
       rangeNote.style.cssText = 'font-size:0.7rem;color:var(--text-muted);padding:4px 0 0;text-align:right;';
-      rangeNote.textContent = 'Nombres tirés de min à max — négatifs autorisés';
+      rangeNote.textContent = `Tapez les bornes voulues (${RANGE_MIN} à ${RANGE_MAX}) — négatifs autorisés`;
       wrap.appendChild(rangeNote);
 
       const syncRange = () => { minS.refresh(); maxS.refresh(); refreshBest(); };
@@ -376,6 +378,14 @@ export default {
       let totalMs = 0;     // temps de réflexion cumulé (feedback exclu)
       let corrections = 0; // appuis ⌫
       let ended = false;
+
+      // Longueur max de saisie, déduite du plus grand résultat possible avec
+      // cette plage et ces opérations (sinon les grandes plages sont injouables).
+      const absMax = Math.max(Math.abs(cfg.min), Math.abs(cfg.max));
+      let maxAbsResult = absMax;
+      if (cfg.ops.includes('+') || cfg.ops.includes('−')) maxAbsResult = Math.max(maxAbsResult, absMax * cfg.terms);
+      if (cfg.ops.includes('×')) maxAbsResult = Math.max(maxAbsResult, absMax * absMax);
+      const maxDigits = Math.max(2, String(Math.round(maxAbsResult)).length);
 
       qz.innerHTML = '';
       const screen = document.createElement('div');
@@ -449,7 +459,7 @@ export default {
         if (parseInt(buf, 10) === q.result) submit();
       };
       const digit = (d) => {
-        if (locked || ended || buf.replace('-', '').length >= 4) return;
+        if (locked || ended || buf.replace('-', '').length >= maxDigits) return;
         buf += d;
         inputEl.textContent = buf;
         autoCheck();
@@ -504,7 +514,9 @@ export default {
         fbEl.textContent = '';
         fbEl.className = 'cha-fb';
         counterEl.textContent = cfg.mode === 'count' ? `${roundNum} / ${cfg.rounds}` : `${items.length} ✓`;
-        exprEl.style.fontSize = cfg.terms <= 2 ? '2.2rem' : cfg.terms <= 4 ? '1.8rem' : '1.5rem';
+        // Taille adaptée à la longueur réelle (grands nombres, négatifs, parenthèses)
+        const len = q.str.length;
+        exprEl.style.fontSize = len <= 10 ? '2.2rem' : len <= 16 ? '1.8rem' : len <= 24 ? '1.5rem' : '1.2rem';
         exprEl.textContent = `${q.str}  =`;
         t0 = performance.now();
       };

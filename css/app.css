@@ -1244,6 +1244,25 @@ button:focus-visible { border-radius: var(--radius-sm); }
   font-weight: 800;
   color: var(--accent);
 }
+/* Saisie libre des bornes de plage (calcul mental) */
+.cha-range-input {
+  width: 74px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg-card2);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.cha-range-input:focus { border-color: var(--accent); outline: none; }
+.cha-range-input::-webkit-outer-spin-button,
+.cha-range-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
 .cha-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .cha-chip {
   padding: 5px 12px;
