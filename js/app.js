@@ -190,11 +190,14 @@ const ExerciseScreen = {
     this._itemCount = 0;
 
     // Wiring Engine callbacks
+    // Le temps restant n'est plus affiché en chiffres : la barre rouge se
+    // remplit à mesure que le chrono avance, et pulse dans les 15 dernières s.
     Engine.onTimerTick = (remaining, elapsed) => {
       if (AppState.pendingConfig?.mode === 'timed') {
-        Timer.setTime(remaining);
         const ratio = elapsed / AppState.pendingConfig.duration_ms;
         setProgressBar(document.getElementById('session-progress-fill'), ratio);
+        document.querySelector('.session-progress-bar')
+          ?.classList.toggle('timer-bar--danger', remaining < 15000);
       }
     };
 
@@ -293,9 +296,12 @@ const ExerciseScreen = {
     Numpad.reset();
     Numpad.onConfirm = (val) => Engine.submit(val);
 
-    // Initialize timer display
+    // Mode Durée : pas de chrono chiffré, seule la barre rouge informe.
+    const bar = document.querySelector('.session-progress-bar');
+    bar?.classList.remove('timer-bar--danger');
+    setProgressBar(document.getElementById('session-progress-fill'), 0);
     if (AppState.pendingConfig.mode === 'timed') {
-      Timer.setTime(AppState.pendingConfig.duration_ms);
+      Timer.clear();
     } else {
       Timer.setCount(0, AppState.pendingConfig.itemCount);
     }

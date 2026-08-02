@@ -372,7 +372,7 @@ export default {
       const items = [];
       let roundNum = 0;
       let buf = '';
-      let t0 = 0;
+      let t0 = null;
       let q = null;
       let locked = false;
       let totalMs = 0;     // temps de réflexion cumulé (feedback exclu)
@@ -391,6 +391,17 @@ export default {
       const screen = document.createElement('div');
       screen.className = 'cha-screen';
       qz.appendChild(screen);
+
+      // Mode Durée : barre rouge de pression en haut, à la place du décompte.
+      let timerBar = null, timerFill = null;
+      if (cfg.mode === 'time') {
+        timerBar = document.createElement('div');
+        timerBar.className = 'timer-bar';
+        timerFill = document.createElement('div');
+        timerFill.className = 'timer-bar-fill';
+        timerBar.appendChild(timerFill);
+        screen.appendChild(timerBar);
+      }
 
       const headRow = document.createElement('div');
       headRow.style.cssText = 'display:flex;justify-content:space-between;width:100%;padding:0 4px;';
@@ -416,16 +427,23 @@ export default {
       fbEl.className = 'cha-fb';
       screen.appendChild(fbEl);
 
-      const activeMs = () => totalMs + (locked || !t0 ? 0 : performance.now() - t0);
+      // `t0 == null` (et non `!t0`) : un t0 valant 0 est un départ légitime.
+      const activeMs = () => totalMs + (locked || t0 == null ? 0 : performance.now() - t0);
 
-      // Horloge : compte à rebours (durée) ou chrono cumulé (questions)
+      // Durée : la barre se remplit (pas de décompte chiffré).
+      // Questions : le chrono qui monte EST le score, on le garde affiché.
       const tick = setInterval(() => {
         if (ended) return;
         if (cfg.mode === 'time') {
-          const left = cfg.dur - activeMs();
-          if (left <= 0) { finish(); return; }
-          clockEl.textContent = fmtS(Math.max(0, left));
-          clockEl.style.color = left < 10000 ? 'var(--error)' : 'var(--accent)';
+          const used = activeMs();
+          const left = cfg.dur - used;
+          if (left <= 0) {
+            if (timerFill) timerFill.style.width = '100%';
+            finish();
+            return;
+          }
+          if (timerFill) timerFill.style.width = `${Math.min(100, (used / cfg.dur) * 100)}%`;
+          if (timerBar) timerBar.classList.toggle('timer-bar--danger', left < 10000);
         } else {
           clockEl.textContent = fmtS(activeMs());
         }

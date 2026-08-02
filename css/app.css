@@ -312,8 +312,35 @@ html, body {
 .session-timer.timer--warning { color: var(--error); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
 
-.session-progress-bar { height: 3px; background: var(--border); position: relative; flex-shrink: 0; }
-.session-progress-fill { height: 100%; background: var(--accent); transition: width 400ms linear; width: 0; }
+/* Barre de temps : se remplit à mesure que le chrono avance (met la pression) */
+.session-progress-bar,
+.timer-bar {
+  height: 6px;
+  background: rgba(239, 68, 68, 0.14);
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.timer-bar { border-radius: 3px; margin-bottom: 2px; }
+
+.session-progress-fill,
+.timer-bar-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #dc2626, #f87171);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
+}
+/* Transitions calées sur la cadence de mise à jour de chaque barre */
+.session-progress-fill { transition: width 500ms linear; }
+.timer-bar-fill { transition: width 120ms linear; }
+
+/* Derniers instants : la barre pulse */
+.session-progress-bar.timer-bar--danger .session-progress-fill,
+.timer-bar.timer-bar--danger .timer-bar-fill {
+  animation: timerPulse 0.6s ease-in-out infinite;
+}
+@keyframes timerPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
 /* Question zone */
 .question-zone {
