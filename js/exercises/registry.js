@@ -11,6 +11,7 @@ import LetterGap from './letter-gap.js';
 import LetterJumps from './letter-jumps.js';
 import Anagrams from './anagrams.js';
 import WordBox from './word-box.js';
+import LetterBubbles from './letter-bubbles.js';
 import NBack from './nback.js';
 import DigitSpan from './digit-span.js';
 import FlashMemory from './flash-memory.js';
@@ -20,7 +21,6 @@ import ReactionTime from './reaction-time.js';
 import LogicSeries from './logic-series.js';
 import AngleEstimation from './angle-estimation.js';
 import Marbles from './marbles.js';
-import LetterBubbles from './letter-bubbles.js';
 
 export const registry = [
   MathTrainer,
@@ -33,6 +33,7 @@ export const registry = [
   LetterJumps,
   Anagrams,
   WordBox,
+  LetterBubbles,
   NBack,
   DigitSpan,
   FlashMemory,
@@ -42,5 +43,4 @@ export const registry = [
   LogicSeries,
   AngleEstimation,
   Marbles,
-  LetterBubbles,
 ];

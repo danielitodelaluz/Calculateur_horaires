@@ -76,7 +76,7 @@ function layoutPositions(count, areaW, areaH, diameter) {
 export default {
   id: 'letter-bubbles',
   name: 'Bulles de lettres',
-  category: 'attention',
+  category: 'lettres',
   icon: '🫧',
   isSequential: true,
   requiresSpecialInput: false,
@@ -90,6 +90,9 @@ export default {
       { id: 'spacing', label: 'Espacement', type: 'chips', def: 'mix',
         note: 'Lettres proches = ordre plus difficile à trancher',
         options: [{ v: 'near', l: 'Proches' }, { v: 'far', l: 'Éloignées' }, { v: 'mix', l: 'Mixte' }] },
+      { id: 'strict', label: 'Mode strict', type: 'chips', def: 'off',
+        note: 'Une erreur et la série repart depuis le début',
+        options: [{ v: 'off', l: 'Désactivé' }, { v: 'on', l: 'Activé' }] },
       { id: 'count', label: 'Bulles', type: 'stepper', min: 4, max: 7, def: 5 },
       { id: 'rounds', label: 'Rounds', type: 'stepper', min: 2, max: 5, def: 3 },
     ],
@@ -108,6 +111,7 @@ export default {
     this._timers = [];
     const count = params.count ?? 5;
     const ROUNDS = params.rounds ?? 3;
+    const strict = params.strict === 'on';
     const diameter = count >= 7 ? 50 : count >= 6 ? 56 : 62;
     const items = [];
     let roundNum = 0;
@@ -148,6 +152,33 @@ export default {
           }
         }, 350);
         this._timers.push(t);
+
+        // Mode strict : la progression est perdue, on repart de la 1re lettre.
+        // Le chrono continue de tourner — l'erreur coûte donc du temps.
+        if (strict) {
+          resetProgress();
+          const status = document.getElementById('lb-status');
+          if (status) {
+            status.textContent = '✗ Raté — on recommence la série !';
+            status.style.color = '#ef4444';
+            const t2 = setTimeout(() => {
+              if (status.textContent.startsWith('✗ Raté')) status.textContent = '';
+            }, 900);
+            this._timers.push(t2);
+          }
+        }
+      }
+    };
+
+    // Remet toutes les bulles à l'état initial et repart de la première lettre.
+    const resetProgress = () => {
+      current.expectedIndex = 0;
+      for (const b of Object.values(current.bubbleByLetter)) {
+        b.dataset.done = '0';
+        b.style.background = '#1e293b';
+        b.style.borderColor = '#475569';
+        b.style.color = '#e2e8f0';
+        b.style.transform = '';
       }
     };
 
@@ -156,7 +187,7 @@ export default {
       const time_ms = Math.round(performance.now() - current.startTime);
       const correct = current.errors === 0;
       items.push({
-        question: `${current.expected.length} bulles, ordre ${current.direction === 'asc' ? 'alphabétique' : 'inverse'}`,
+        question: `${current.expected.length} bulles, ordre ${current.direction === 'asc' ? 'alphabétique' : 'inverse'}${strict ? ' (strict)' : ''}`,
         correctAnswer: current.expected.join(''),
         userAnswer: correct ? current.expected.join('') : `${current.errors} erreur(s)`,
         correct,
@@ -204,7 +235,7 @@ export default {
             Ordre ${direction === 'asc' ? 'alphabétique (A→Z)' : 'inverse (Z→A)'}
           </div>
           <div style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">
-            Round ${roundNum}/${ROUNDS} — cliquez vite et dans l'ordre
+            Round ${roundNum}/${ROUNDS} — cliquez vite et dans l'ordre${strict ? ' · <b style="color:#f59e0b">mode strict</b>' : ''}
           </div>
           <div id="lb-status" style="font-size:0.82rem;min-height:1.1em;margin-top:4px;font-weight:600;"></div>
         </div>
