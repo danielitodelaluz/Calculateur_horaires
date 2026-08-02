@@ -2,7 +2,7 @@
 // Bump CACHE_NAME on each deploy to invalidate stale cache.
 // Chemins RELATIFs : l'app fonctionne quel que soit le sous-dossier
 // d'hébergement (nom du dépôt GitHub Pages, domaine custom, etc.).
-const CACHE_NAME = 'cogpilote-v20';
+const CACHE_NAME = 'cogpilote-v21';
 
 const PRECACHE = [
   './',
@@ -36,6 +36,7 @@ const PRECACHE = [
   './js/exercises/angle-estimation.js',
   './js/exercises/marbles.js',
   './js/exercises/letter-bubbles.js',
+  './js/exercises/word-bubbles.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

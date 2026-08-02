@@ -12,6 +12,7 @@ import LetterJumps from './letter-jumps.js';
 import Anagrams from './anagrams.js';
 import WordBox from './word-box.js';
 import LetterBubbles from './letter-bubbles.js';
+import WordBubbles from './word-bubbles.js';
 import NBack from './nback.js';
 import DigitSpan from './digit-span.js';
 import FlashMemory from './flash-memory.js';
@@ -34,6 +35,7 @@ export const registry = [
   Anagrams,
   WordBox,
   LetterBubbles,
+  WordBubbles,
   NBack,
   DigitSpan,
   FlashMemory,

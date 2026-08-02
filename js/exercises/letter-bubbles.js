@@ -93,7 +93,7 @@ export default {
       { id: 'strict', label: 'Mode strict', type: 'chips', def: 'off',
         note: 'Une erreur et la série repart depuis le début',
         options: [{ v: 'off', l: 'Désactivé' }, { v: 'on', l: 'Activé' }] },
-      { id: 'count', label: 'Bulles', type: 'stepper', min: 4, max: 7, def: 5 },
+      { id: 'count', label: 'Bulles', type: 'stepper', min: 4, max: 12, def: 5 },
       { id: 'rounds', label: 'Rounds', type: 'stepper', min: 2, max: 5, def: 3 },
     ],
   },
@@ -112,7 +112,7 @@ export default {
     const count = params.count ?? 5;
     const ROUNDS = params.rounds ?? 3;
     const strict = params.strict === 'on';
-    const diameter = count >= 7 ? 50 : count >= 6 ? 56 : 62;
+    const diameter = count >= 11 ? 42 : count >= 9 ? 46 : count >= 7 ? 52 : count >= 6 ? 56 : 62;
     const items = [];
     let roundNum = 0;
 
@@ -243,7 +243,7 @@ export default {
 
       // Zone de jeu
       const areaW = Math.min(questionZone.clientWidth - 24, 340) || 320;
-      const areaH = 300;
+      const areaH = count >= 9 ? 350 : 300;
       const playArea = document.createElement('div');
       playArea.style.cssText = `position:relative;width:${areaW}px;height:${areaH}px;margin:0 auto;`;
       questionZone.appendChild(playArea);
