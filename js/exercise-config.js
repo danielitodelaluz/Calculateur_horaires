@@ -65,6 +65,16 @@ export function buildConfigScreen(zone, exercise, onStart) {
     (spec.intro ? `<div class="cha-config-sub">${spec.intro}</div>` : '');
   wrap.appendChild(h);
 
+  // Rangées enregistrées pour gérer l'affichage conditionnel (`showIf`)
+  const rows = [];
+  const refreshVisibility = () => {
+    for (const r of rows) {
+      const visible = !r.p.showIf || r.p.showIf(params);
+      r.row.style.display = visible ? '' : 'none';
+      if (r.note) r.note.style.display = visible ? '' : 'none';
+    }
+  };
+
   for (const p of spec.params) {
     const row = document.createElement('div');
     row.className = 'cha-cfg-row';
@@ -112,6 +122,7 @@ export function buildConfigScreen(zone, exercise, onStart) {
             params[p.id] = opt.v;
           }
           refresh();
+          refreshVisibility();
         });
         btns.push({ el: c, v: opt.v });
         chips.appendChild(c);
@@ -121,13 +132,16 @@ export function buildConfigScreen(zone, exercise, onStart) {
     }
     wrap.appendChild(row);
 
+    let note = null;
     if (p.note) {
-      const note = document.createElement('div');
+      note = document.createElement('div');
       note.style.cssText = 'font-size:0.7rem;color:var(--text-muted);padding:4px 0 0;text-align:right;';
       note.textContent = p.note;
       wrap.appendChild(note);
     }
+    rows.push({ p, row, note });
   }
+  refreshVisibility();
 
   const startBtn = document.createElement('button');
   startBtn.className = 'btn btn-primary btn-full';

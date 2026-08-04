@@ -7,6 +7,7 @@ import Percentages from './percentages.js';
 import Divisibility from './divisibility.js';
 import PrimeNumbers from './prime-numbers.js';
 import AlphabetRank from './alphabet-rank.js';
+import LetterOrder from './letter-order.js';
 import LetterGap from './letter-gap.js';
 import LetterJumps from './letter-jumps.js';
 import Anagrams from './anagrams.js';
@@ -30,6 +31,7 @@ export const registry = [
   Divisibility,
   PrimeNumbers,
   AlphabetRank,
+  LetterOrder,
   LetterGap,
   LetterJumps,
   Anagrams,
