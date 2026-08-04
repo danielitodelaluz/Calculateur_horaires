@@ -6,44 +6,71 @@
 
 function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-// Tire `count` lettres distinctes selon le mode d'espacement.
-//  near : lettres contiguës dans l'alphabet (ordre difficile à trancher vite)
-//  far  : lettres séparées d'au moins 3 positions (ordre plus évident)
-//  mix  : tirage totalement aléatoire
+// Tire `count` lettres distinctes en pilotant les ÉCARTS entre lettres
+// consécutives (une fois triées), plutôt que les lettres elles-mêmes.
+//  varied : écarts irréguliers — certaines lettres voisines, d'autres très
+//           éloignées. Impossible de « suivre l'alphabet », il faut connaître
+//           la position de chaque lettre.
+//  near   : tous les écarts serrés (mais jamais une suite contiguë A-B-C-D)
+//  far    : tous les écarts larges, dans la limite de ce que permet l'alphabet
 function pickLetters(count, spacing) {
-  if (spacing === 'near') {
-    const start = rand(0, 26 - count);
-    return ALPHABET.slice(start, start + count).split('');
-  }
-  if (spacing === 'far') {
-    for (let attempt = 0; attempt < 300; attempt++) {
-      const pool = ALPHABET.split('');
-      const chosen = [];
-      for (let i = 0; i < count; i++) {
-        const idx = Math.floor(Math.random() * pool.length);
-        chosen.push(pool.splice(idx, 1)[0]);
+  const MAX_SPAN = 25;            // de A (0) à Z (25)
+  const gaps = count - 1;
+  if (gaps <= 0) return [pick(ALPHABET.split(''))];
+  const avgMax = MAX_SPAN / gaps; // écart moyen maximal possible
+
+  // Construit un tirage à partir d'une fonction d'écart ; `needContrast`
+  // impose que les écarts ne soient pas tous semblables.
+  const attempt = (gapFn, needContrast) => {
+    for (let t = 0; t < 400; t++) {
+      const list = Array.from({ length: gaps }, gapFn);
+      const span = list.reduce((a, b) => a + b, 0);
+      if (span > MAX_SPAN) continue;
+      if (needContrast && gaps >= 2) {
+        const mn = Math.min(...list), mx = Math.max(...list);
+        // Contraste réel : soit un rapport du simple au double, soit 3 crans d'écart
+        if (mx < mn * 2 && mx - mn < 3) continue;
       }
-      const sorted = chosen.map((l) => ALPHABET.indexOf(l)).sort((a, b) => a - b);
-      let ok = true;
-      for (let i = 1; i < sorted.length; i++) {
-        if (sorted[i] - sorted[i - 1] < 3) { ok = false; break; }
-      }
-      if (ok) return chosen;
+      const start = rand(0, MAX_SPAN - span);
+      const out = [ALPHABET[start]];
+      let p = start;
+      for (const g of list) { p += g; out.push(ALPHABET[p]); }
+      return shuffle(out);
     }
-    // Repli déterministe : positions régulièrement espacées, départ aléatoire
-    const step = Math.floor(25 / (count - 1));
-    const offset = rand(0, 25 - step * (count - 1));
-    return Array.from({ length: count }, (_, i) => ALPHABET[offset + i * step]);
+    return null;
+  };
+
+  let res = null;
+  if (spacing === 'near') {
+    const hi = Math.max(1, Math.min(3, Math.floor(avgMax)));
+    res = attempt(() => rand(1, hi), false);
+  } else if (spacing === 'far') {
+    const lo = Math.max(2, Math.floor(avgMax * 0.6));
+    const hi = Math.max(lo, Math.floor(avgMax));
+    res = attempt(() => rand(lo, hi), false);
+  } else {
+    // Varié : on alterne délibérément petits et grands écarts
+    const bigMax = Math.max(3, Math.floor(avgMax * 1.6));
+    res = attempt(() => (Math.random() < 0.45 ? rand(1, 2) : rand(3, bigMax)), true);
   }
-  // mix : aléatoire pur
+  if (res) return res;
+
+  // Repli : positions distinctes au hasard
   const pool = ALPHABET.split('');
   const chosen = [];
   for (let i = 0; i < count; i++) {
-    const idx = Math.floor(Math.random() * pool.length);
-    chosen.push(pool.splice(idx, 1)[0]);
+    chosen.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   }
   return chosen;
 }
@@ -87,9 +114,9 @@ export default {
     params: [
       { id: 'direction', label: 'Sens', type: 'chips', def: 'mix',
         options: [{ v: 'asc', l: 'A→Z' }, { v: 'desc', l: 'Z→A' }, { v: 'mix', l: 'Mixte' }] },
-      { id: 'spacing', label: 'Espacement', type: 'chips', def: 'mix',
-        note: 'Lettres proches = ordre plus difficile à trancher',
-        options: [{ v: 'near', l: 'Proches' }, { v: 'far', l: 'Éloignées' }, { v: 'mix', l: 'Mixte' }] },
+      { id: 'spacing', label: 'Espacement', type: 'chips', def: 'varied',
+        note: 'Varié = écarts irréguliers : impossible de suivre l\'alphabet de proche en proche',
+        options: [{ v: 'varied', l: 'Varié' }, { v: 'near', l: 'Serré' }, { v: 'far', l: 'Large' }] },
       { id: 'strict', label: 'Mode strict', type: 'chips', def: 'off',
         note: 'Une erreur et la série repart depuis le début',
         options: [{ v: 'off', l: 'Désactivé' }, { v: 'on', l: 'Activé' }] },
@@ -215,8 +242,7 @@ export default {
       }
       roundNum++;
 
-      const spacing = params.spacing === 'mix' ? pick(['near', 'far', 'mix']) : (params.spacing ?? 'mix');
-      const letters = pickLetters(count, spacing);
+      const letters = pickLetters(count, params.spacing ?? 'varied');
       const sorted = [...letters].sort();
       const direction = params.direction === 'mix' ? pick(['asc', 'desc']) : (params.direction ?? 'asc');
       const expected = direction === 'asc' ? sorted : [...sorted].reverse();
